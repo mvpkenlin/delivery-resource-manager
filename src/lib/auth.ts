@@ -4,7 +4,12 @@
  * v1 has no sign-in. Every request is treated as an internal user so Ken can
  * run the app on his own machine without an Azure tenant.
  *
- * Adding Microsoft Entra ID later (outline, not implemented):
+ * On Azure you can require a Microsoft login without editing this file.
+ * App Service Easy Auth sits in front of the whole site. The README section
+ * "Deploy to Azure" has the clicks. The name inside the app stays this demo
+ * user until you replace getCurrentUser().
+ *
+ * Adding sign-in inside the app later (outline, not implemented):
  * 1. Register an app registration in Entra ID. Redirect URI:
  *    `{origin}/api/auth/callback/microsoft-entra-id`
  * 2. Add Auth.js (`next-auth`) with the Microsoft Entra ID provider.

@@ -1,0 +1,80 @@
+# Build the standalone app and deploy it to the Linux Web App.
+#
+# Recommended sign-in: OpenID Connect (no password stored in GitHub).
+# Secrets the workflow reads:
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+# The web app name is read from infra/main.bicepparam so it stays in one place.
+#
+# Publish profile instead of OIDC: delete the azure/login step and the
+# id-token permission, then change the deploy step to:
+#
+#   - uses: azure/webapps-deploy@v3
+#     with:
+#       app-name: prime-amigos-delivery
+#       publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+#       package: deploy.zip
+#
+# Download the profile from the Azure portal (Web App > Download publish profile)
+# or: az webapp deployment list-publishing-profiles -g <group> -n <app> --xml
+# Store the whole XML as the secret AZURE_WEBAPP_PUBLISH_PROFILE.
+# A publish profile is a password. Prefer OIDC.
+
+name: Deploy to Azure App Service
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: azure-app-service
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Use Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install, test, and build
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Pack the standalone app
+        run: bash scripts/pack-standalone.sh
+
+      - name: Zip the package
+        run: (cd deploy && zip -qr ../deploy.zip .)
+
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Read the web app name
+        id: app
+        run: echo "name=$(node scripts/read-param.mjs appName)" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the zip
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ steps.app.outputs.name }}
+          package: deploy.zip
+
+      - name: Sign out
+        run: az logout

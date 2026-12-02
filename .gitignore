@@ -42,3 +42,10 @@ next-env.d.ts
 
 # local database — created on first `npm run dev`
 /data/
+
+# Azure deploy bundle (built by scripts/pack-standalone.sh)
+/deploy/
+/deploy.zip
+
+# compiled Bicep, if you run `az bicep build` without --outfile
+/infra/main.json
