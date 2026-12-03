@@ -9,6 +9,8 @@ The app is English. The wording lives in one file so Traditional Chinese can be 
 You need Node.js 22 or newer.
 
 ```bash
+git clone https://github.com/mvpkenlin/delivery-resource-manager.git
+cd delivery-resource-manager
 npm install
 npm run dev
 ```
@@ -154,7 +156,7 @@ The database file stays where it is. Changing the plan does not wipe `/home`.
 
 Recommended: OpenID Connect. GitHub gets a short-lived token. You do not paste a password into GitHub.
 
-Do this once, after the first deploy. Replace `OWNER/REPO` with your GitHub repository, and the subscription id with yours (`az account show --query id -o tsv`).
+Do this once, after the first deploy. The subscription id is yours (`az account show --query id -o tsv`). The GitHub repository in the credential below is this one.
 
 ```bash
 APP_ID=$(az ad app create --display-name prime-amigos-delivery-github --query appId -o tsv)
@@ -171,7 +173,7 @@ az role assignment create \
 az ad app federated-credential create --id "$APP_ID" --parameters '{
   "name": "github-main",
   "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:OWNER/REPO:ref:refs/heads/main",
+  "subject": "repo:mvpkenlin/delivery-resource-manager:ref:refs/heads/main",
   "audiences": ["api://AzureADTokenExchange"]
 }'
 
