@@ -11,7 +11,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { previewAssignment } from "@/lib/db/queries";
+import { requireAdmin, requireEdit, requireEngagementEdit } from "@/lib/auth";
+import { getEngagement, previewAssignment } from "@/lib/db/queries";
 import {
   type ErrorCode,
   addLeave,
@@ -72,6 +73,7 @@ function nums(form: FormData, key: string): number[] {
 }
 
 export async function createPersonAction(form: FormData) {
+  await requireEdit("people");
   const result = createPerson({
     name: str(form, "name"),
     role: str(form, "role"),
@@ -85,6 +87,7 @@ export async function createPersonAction(form: FormData) {
 }
 
 export async function updatePersonAction(form: FormData) {
+  await requireEdit("people");
   const id = num(form, "id");
   const result = updatePerson({
     id,
@@ -100,6 +103,7 @@ export async function updatePersonAction(form: FormData) {
 }
 
 export async function deletePersonAction(form: FormData) {
+  await requireEdit("people");
   const id = num(form, "id");
   const result = deletePerson(id);
   reject(`/people/${id}`, result);
@@ -108,6 +112,7 @@ export async function deletePersonAction(form: FormData) {
 }
 
 export async function addLeaveAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   const result = addLeave({
     personId,
@@ -121,6 +126,7 @@ export async function addLeaveAction(form: FormData) {
 }
 
 export async function deleteLeaveAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   deleteLeave(num(form, "id"));
   refresh();
@@ -128,6 +134,7 @@ export async function deleteLeaveAction(form: FormData) {
 }
 
 export async function setSkillAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   const result = setPersonSkill({
     personId,
@@ -140,6 +147,7 @@ export async function setSkillAction(form: FormData) {
 }
 
 export async function removeSkillAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   removePersonSkill(personId, num(form, "skill_id"));
   refresh();
@@ -147,6 +155,7 @@ export async function removeSkillAction(form: FormData) {
 }
 
 export async function saveCertAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   const id = num(form, "id");
   const result = saveCertification({
@@ -163,6 +172,7 @@ export async function saveCertAction(form: FormData) {
 }
 
 export async function deleteCertAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   deleteCertification(num(form, "id"));
   refresh();
@@ -170,6 +180,7 @@ export async function deleteCertAction(form: FormData) {
 }
 
 export async function saveQualifiedAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   const result = setQualifiedCourses(personId, nums(form, "course_id"));
   reject(`/people/${personId}`, result);
@@ -178,6 +189,7 @@ export async function saveQualifiedAction(form: FormData) {
 }
 
 export async function saveDevAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   const id = num(form, "id");
   const result = saveDevelopmentItem({
@@ -195,6 +207,7 @@ export async function saveDevAction(form: FormData) {
 }
 
 export async function deleteDevAction(form: FormData) {
+  await requireEdit("people");
   const personId = num(form, "person_id");
   deleteDevelopmentItem(num(form, "id"));
   refresh();
@@ -202,6 +215,7 @@ export async function deleteDevAction(form: FormData) {
 }
 
 export async function saveSkillCatalogAction(form: FormData) {
+  await requireEdit("catalog");
   const id = num(form, "id");
   const result = saveSkill({
     id: id || undefined,
@@ -214,6 +228,7 @@ export async function saveSkillCatalogAction(form: FormData) {
 }
 
 export async function deleteSkillCatalogAction(form: FormData) {
+  await requireEdit("catalog");
   const result = deleteSkill(num(form, "id"));
   reject("/catalog?tab=skills", result);
   refresh();
@@ -221,6 +236,7 @@ export async function deleteSkillCatalogAction(form: FormData) {
 }
 
 export async function saveCourseAction(form: FormData) {
+  await requireEdit("catalog");
   const id = num(form, "id");
   const back = id ? `/catalog?edit=${id}` : "/catalog";
   const result = saveCourse({
@@ -239,6 +255,7 @@ export async function saveCourseAction(form: FormData) {
 }
 
 export async function deleteCourseAction(form: FormData) {
+  await requireEdit("catalog");
   const result = deleteCourse(num(form, "id"));
   reject("/catalog", result);
   refresh();
@@ -247,11 +264,20 @@ export async function deleteCourseAction(form: FormData) {
 
 export async function saveEngagementAction(form: FormData) {
   const id = num(form, "id");
+  const kind = str(form, "kind");
+  if (id) {
+    const existing = getEngagement(id);
+    if (!existing) redirect("/engagements");
+    await requireEngagementEdit(existing.kind);
+    if (existing.kind !== kind) await requireEngagementEdit(kind);
+  } else {
+    await requireEngagementEdit(kind);
+  }
   const course = num(form, "course_id");
   const back = id ? `/engagements/${id}` : "/engagements/new";
   const result = saveEngagement({
     id: id || undefined,
-    kind: str(form, "kind"),
+    kind,
     title: str(form, "title"),
     client: str(form, "client"),
     start: str(form, "start_date"),
@@ -270,6 +296,9 @@ export async function saveEngagementAction(form: FormData) {
 
 export async function deleteEngagementAction(form: FormData) {
   const id = num(form, "id");
+  const existing = getEngagement(id);
+  if (!existing) redirect("/engagements");
+  await requireEngagementEdit(existing.kind);
   const result = deleteEngagement(id);
   reject(`/engagements/${id}`, result);
   refresh();
@@ -277,6 +306,7 @@ export async function deleteEngagementAction(form: FormData) {
 }
 
 export async function assignPersonAction(form: FormData) {
+  await requireEdit("schedule");
   const engagementId = num(form, "engagement_id");
   const personId = num(form, "person_id");
   const start = str(form, "start_date");
@@ -321,6 +351,7 @@ export async function assignPersonAction(form: FormData) {
 }
 
 export async function deleteAssignmentAction(form: FormData) {
+  await requireEdit("schedule");
   const engagementId = num(form, "engagement_id");
   deleteAssignment(num(form, "id"));
   refresh();
@@ -328,12 +359,14 @@ export async function deleteAssignmentAction(form: FormData) {
 }
 
 export async function resetSampleAction() {
+  await requireAdmin();
   resetSampleData();
   refresh();
   redirect("/");
 }
 
 export async function markLiveAction() {
+  await requireAdmin();
   markDatasetLive();
   refresh();
   redirect("/");

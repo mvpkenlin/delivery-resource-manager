@@ -70,6 +70,20 @@ jobs:
         id: app
         run: echo "name=$(node scripts/read-param.mjs appName)" >> "$GITHUB_OUTPUT"
 
+      # Optional GitHub secrets. Leave them empty to keep whatever is already
+      # on the Web App. AUTH_SECRET is created once if the app does not have one.
+      # Do not turn on App Service Authentication (Easy Auth). Sign-in is inside the app.
+      - name: Apply sign-in settings
+        env:
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          AUTH_MICROSOFT_ENTRA_ID_ID: ${{ secrets.AUTH_MICROSOFT_ENTRA_ID_ID }}
+          AUTH_MICROSOFT_ENTRA_ID_SECRET: ${{ secrets.AUTH_MICROSOFT_ENTRA_ID_SECRET }}
+          AUTH_GOOGLE_ID: ${{ secrets.AUTH_GOOGLE_ID }}
+          AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          AUTH_ALLOWED_TENANT_IDS: ${{ secrets.AUTH_ALLOWED_TENANT_IDS }}
+        run: bash scripts/azure-auth-settings.sh
+
       - name: Deploy the zip
         uses: azure/webapps-deploy@v3
         with:

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   description: copy.tagline,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang={copy.locale} className={`${nunito.variable} h-full antialiased`}>
       <body className="min-h-full bg-background font-sans text-foreground">{children}</body>

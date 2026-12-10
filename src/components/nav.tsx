@@ -7,34 +7,38 @@ import {
   CalendarDays,
   LayoutDashboard,
   Library,
+  ShieldCheck,
   UserSearch,
   Users,
 } from "lucide-react";
-import { copy } from "@/lib/i18n";
+import type { NavModule } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { href: "/", label: copy.nav.dashboard, icon: LayoutDashboard },
-  { href: "/people", label: copy.nav.people, icon: Users },
-  { href: "/catalog", label: copy.nav.catalog, icon: Library },
-  { href: "/engagements", label: copy.nav.engagements, icon: Briefcase },
-  { href: "/schedule", label: copy.nav.schedule, icon: CalendarDays },
-  { href: "/finder", label: copy.nav.finder, icon: UserSearch },
-];
+const ICONS = {
+  dashboard: LayoutDashboard,
+  people: Users,
+  catalog: Library,
+  engagements: Briefcase,
+  schedule: CalendarDays,
+  finder: UserSearch,
+  admin: ShieldCheck,
+  projects: Briefcase,
+  training: Briefcase,
+} as const;
 
-export function SideNav() {
+export function SideNav({ items }: { items: { id: NavModule; href: string; label: string }[] }) {
   const pathname = usePathname();
   return (
     <nav className="flex gap-1 overflow-x-auto px-3 py-2 md:flex-col md:px-3 md:py-4">
-      {LINKS.map((link) => {
+      {items.map((link) => {
         const active =
           link.href === "/"
             ? pathname === "/"
             : pathname === link.href || pathname.startsWith(`${link.href}/`);
-        const Icon = link.icon;
+        const Icon = ICONS[link.id];
         return (
           <Link
-            key={link.href}
+            key={link.id}
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { AddPersonDialog } from "@/components/add-person-dialog";
+import { ReadOnlyNote } from "@/components/read-only-note";
 import { Avatar } from "@/components/avatar";
 import { FormNotice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { RolePill } from "@/components/status-pill";
+import { canEdit } from "@/lib/access";
+import { requireView } from "@/lib/auth";
 import { listPeople } from "@/lib/db/queries";
 import { one, proficiencyLabel } from "@/lib/format";
 import { copy } from "@/lib/i18n";
@@ -15,15 +18,18 @@ export default async function PeoplePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const actor = await requireView("people");
+  const editable = canEdit(actor, "people");
   const params = await searchParams;
   const people = listPeople();
   return (
     <>
+      {editable ? null : <ReadOnlyNote />}
       <PageHeader
         eyebrow={copy.people.eyebrow}
         title={copy.people.title}
         intro={copy.people.intro}
-        action={<AddPersonDialog />}
+        action={editable ? <AddPersonDialog /> : undefined}
       />
       <FormNotice code={one(params.error)} />
       {people.length === 0 ? (

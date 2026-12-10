@@ -23,11 +23,11 @@ export const en = {
     engagements: "Projects & classes",
     schedule: "Schedule",
     finder: "Who's free?",
+    admin: "Users & Access",
   },
 
   session: {
     signedIn: "Signed in as",
-    demo: "Local demo. Microsoft Entra ID sign-in is not turned on yet.",
   },
 
   sample: {
@@ -129,6 +129,92 @@ export const en = {
     duplicate_skill: "A skill with that name already exists.",
     duplicate_person_skill: "They already have that skill. Change the level instead.",
     generic: "That did not save. Check the fields and try again.",
+    last_admin: "That would leave the desk with no administrator. Add another admin first.",
+  },
+
+  auth: {
+    signInTitle: "Sign in",
+    signInIntro:
+      "Use a Microsoft account or a Google account. Microsoft includes outlook.com, hotmail.com, live.com, and work or school accounts.",
+    microsoft: "Continue with Microsoft",
+    microsoftHint: "Personal, work, or school",
+    google: "Continue with Google",
+    googleHint: "Gmail or Google Workspace",
+    signOut: "Sign out",
+    devTitle: "Development sign-in",
+    devBody:
+      "Microsoft and Google are not configured, so this local server offers pretend accounts. These buttons are not available in production, and they disappear once either provider is configured.",
+    devAdmin: "Sign in as dev admin",
+    devAdminHint: "Full access, including Users & Access",
+    devViewer: "Sign in as dev viewer",
+    devViewerHint: "Can open every module. Cannot change anything.",
+    notConfiguredTitle: "Sign-in is not set up",
+    notConfiguredBody:
+      "This server is missing AUTH_SECRET or a Microsoft or Google client. The setup steps are in docs/AUTH.md.",
+    missingSecret:
+      "AUTH_SECRET is not set. Generate one, put it in the server settings, and restart. The steps are in docs/AUTH.md.",
+    errorTenant:
+      "That Microsoft account is not in an allowed organization. Sign in with a different account, or ask an administrator to update the allowed tenants.",
+    errorEmail: "That account did not share an email address, so it cannot be used here.",
+    errorGeneric: "Sign-in did not complete. Try again.",
+    you: "You",
+  },
+
+  pending: {
+    title: "Waiting for access",
+    body: "You are signed in. An administrator has not given you a module yet. You can sign out and come back after they do. The rest of the desk stays closed until then.",
+  },
+
+  disabledAccount: {
+    title: "This account is turned off",
+    body: "An administrator disabled this sign-in. You cannot open the desk until they turn it back on.",
+  },
+
+  forbidden: {
+    title: "You cannot do that",
+    body: "Your access does not include that change. Ask an administrator if you need to edit this part of the desk.",
+    home: "Back to the desk",
+  },
+
+  access: {
+    readOnly: "You can view this page. You do not have permission to change it.",
+    adminEyebrow: "Admin",
+    adminTitle: "Users & Access",
+    adminIntro:
+      "Everyone who has signed in. No access hides a module. View can open it. Edit can change it. Administrators can open and change every module, and they can open this page.",
+    adminNote:
+      "Administrators can view and edit every module while Admin is on. The levels below are what they keep if you turn Admin off. Leaving every level on No access puts them on the waiting page.",
+    bootstrapHint:
+      "Emails listed in ADMIN_EMAILS become administrators again each time they sign in. Remove an email from that setting before you take admin away, or the next sign-in grants it again.",
+    empty: "No one has signed in yet.",
+    adminLabel: "Admin",
+    disabledLabel: "Disabled",
+    save: "Save access",
+    onlyAdmin: "This is the only administrator. Add another admin before you turn this off or disable the account.",
+    lastSignIn: "Last sign-in",
+    signedInWith: "Signed in with",
+    waiting: "Waiting for access",
+    modules: {
+      dashboard: "Dashboard",
+      people: "People",
+      catalog: "Skills & courses",
+      projects: "Projects",
+      training: "Training classes",
+      schedule: "Schedule",
+      finder: "Who's free?",
+    },
+    levelNone: "No access",
+    levelView: "View",
+    levelEdit: "Edit",
+    providers: {
+      microsoft: "Microsoft",
+      google: "Google",
+      dev: "Development",
+    },
+    auditTitle: "Recent access changes",
+    auditEmpty: "No access changes yet.",
+    bootstrapAudit: "Granted admin on sign-in because this email is listed in ADMIN_EMAILS.",
+    devAdminAudit: "Development admin sign-in restored administrator access.",
   },
 
   dashboard: {

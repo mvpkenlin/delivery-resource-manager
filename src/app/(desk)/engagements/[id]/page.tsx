@@ -8,6 +8,8 @@ import { KindPill, StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { assignPersonAction, deleteAssignmentAction, deleteEngagementAction } from "@/lib/actions";
+import { canEdit } from "@/lib/access";
+import { requireEngagementView } from "@/lib/auth";
 import { getEngagement, listCourses, listPeople, listSkills, previewAssignment } from "@/lib/db/queries";
 import { describeConflict, formatRange, one } from "@/lib/format";
 import { copy } from "@/lib/i18n";
@@ -28,6 +30,9 @@ export default async function EngagementPage({
   const query = await searchParams;
   const engagement = getEngagement(Number(id));
   if (!engagement) notFound();
+  const actor = await requireEngagementView(engagement.kind);
+  const canEditDetails = canEdit(actor, engagement.kind === "training" ? "training" : "projects");
+  const canAssign = canEdit(actor, "schedule");
   const people = listPeople();
   const courses = listCourses();
   const skills = listSkills();
@@ -107,6 +112,7 @@ export default async function EngagementPage({
                       {assignment.roleLabel ? ` · ${assignment.roleLabel}` : ""}
                     </p>
                   </div>
+                  {canAssign ? (
                   <form action={deleteAssignmentAction}>
                     <input type="hidden" name="id" value={assignment.id} />
                     <input type="hidden" name="engagement_id" value={engagement.id} />
@@ -114,6 +120,7 @@ export default async function EngagementPage({
                       {copy.engagements.removeAssignment}
                     </Button>
                   </form>
+                  ) : null}
                 </div>
                 {assignment.warnings.length > 0 ? (
                   <ul className="mt-2 grid gap-1">
@@ -130,6 +137,7 @@ export default async function EngagementPage({
           </ul>
         )}
 
+        {canAssign ? (
         <form action={assignPersonAction} className="mt-4 grid gap-3 rounded-xl bg-[#f6f8fa] p-3 md:grid-cols-4">
           <input type="hidden" name="engagement_id" value={engagement.id} />
           {draftAssignment ? <input type="hidden" name="assignment_id" value={draftAssignment} /> : null}
@@ -154,8 +162,9 @@ export default async function EngagementPage({
             <Button type="submit" className="rounded-full font-bold">{copy.actions.assign}</Button>
           </div>
         </form>
+        ) : null}
 
-        {draftWarnings.length > 0 ? (
+        {canAssign && draftWarnings.length > 0 ? (
           <form action={assignPersonAction} className="mt-3 rounded-xl border border-[#f71e76]/40 bg-[#fff0f6] p-3">
             <input type="hidden" name="engagement_id" value={engagement.id} />
             <input type="hidden" name="person_id" value={draftPerson} />
@@ -178,12 +187,16 @@ export default async function EngagementPage({
         ) : null}
       </section>
 
+      {canEditDetails ? (
       <details className="rounded-2xl border border-[#e4e7ea] bg-white p-4">
         <summary className="cursor-pointer text-sm font-extrabold">{copy.engagements.edit}</summary>
         <div className="mt-4">
           <EngagementForm
             courses={courses}
             skills={skills}
+            kinds={(["project", "training"] as const).filter((kind) =>
+              canEdit(actor, kind === "project" ? "projects" : "training"),
+            )}
             value={{
               id: engagement.id,
               kind: engagement.kind,
@@ -201,7 +214,9 @@ export default async function EngagementPage({
           />
         </div>
       </details>
+      ) : null}
 
+      {canEditDetails ? (
       <details className="rounded-2xl border border-[#f3c1d0] bg-white px-4 py-3">
         <summary className="cursor-pointer text-sm font-bold text-[#9d1248]">{copy.engagements.remove}</summary>
         <p className="mt-2 text-sm text-[#5c5c5c]">{copy.engagements.removeHelp}</p>
@@ -210,6 +225,7 @@ export default async function EngagementPage({
           <Button type="submit" variant="destructive" className="rounded-full font-bold">{copy.engagements.confirmRemove}</Button>
         </form>
       </details>
+      ) : null}
     </div>
   );
 }

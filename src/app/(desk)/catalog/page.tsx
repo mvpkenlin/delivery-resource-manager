@@ -5,6 +5,9 @@ import {
   saveCourseAction,
   saveSkillCatalogAction,
 } from "@/lib/actions";
+import { ReadOnlyNote } from "@/components/read-only-note";
+import { canEdit } from "@/lib/access";
+import { requireView } from "@/lib/auth";
 import { listCourses, listSkills } from "@/lib/db/queries";
 import { copy } from "@/lib/i18n";
 import { one } from "@/lib/format";
@@ -23,6 +26,8 @@ export default async function CatalogPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const actor = await requireView("catalog");
+  const editable = canEdit(actor, "catalog");
   const params = await searchParams;
   const tab = one(params.tab) === "skills" ? "skills" : "courses";
   const editId = Number(one(params.edit) ?? 0);
@@ -34,6 +39,7 @@ export default async function CatalogPage({
   return (
     <>
       <PageHeader eyebrow={copy.catalog.eyebrow} title={copy.catalog.title} intro={copy.catalog.intro} />
+      {editable ? null : <ReadOnlyNote />}
       <FormNotice code={one(params.error)} />
       <div className="mb-4 flex gap-2">
         <Link
@@ -75,9 +81,11 @@ export default async function CatalogPage({
                       </h2>
                       <p className="text-sm text-[#5c5c5c]">{copy.courses.duration(course.durationDays)}</p>
                     </div>
-                    <Link href={`/catalog?edit=${course.id}`} className="text-sm font-bold text-[#1c86cc] hover:underline">
-                      {copy.actions.edit}
-                    </Link>
+                    {editable ? (
+                      <Link href={`/catalog?edit=${course.id}`} className="text-sm font-bold text-[#1c86cc] hover:underline">
+                        {copy.actions.edit}
+                      </Link>
+                    ) : null}
                   </div>
                   {course.description ? <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#474747]">{course.description}</p> : null}
                   <div className="mt-3 flex flex-wrap gap-1">
@@ -97,6 +105,7 @@ export default async function CatalogPage({
             })}
           </ul>
 
+          {editable ? (
           <form action={saveCourseAction} className="grid gap-3 rounded-2xl border border-[#e4e7ea] bg-white p-4">
             <h2 className="text-lg font-extrabold">{editing ? copy.actions.edit : copy.courses.add}</h2>
             {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
@@ -146,7 +155,8 @@ export default async function CatalogPage({
               ) : null}
             </div>
           </form>
-          {editing ? (
+          ) : null}
+          {editing && editable ? (
             <form action={deleteCourseAction}>
               <input type="hidden" name="id" value={editing.id} />
               <Button type="submit" variant="destructive" className="rounded-full font-bold">{copy.courses.remove}</Button>
@@ -154,7 +164,7 @@ export default async function CatalogPage({
           ) : null}
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className={cn("grid gap-4", !editable && "[&_button]:hidden")}>
           {skills.length === 0 ? <p className="text-sm text-[#5c5c5c]">{copy.skills.empty}</p> : null}
           <ul className="grid gap-2">
             {categories.map((category) => (
@@ -165,7 +175,7 @@ export default async function CatalogPage({
                     .filter((skill) => skill.category === category)
                     .map((skill) => (
                       <li key={skill.id} className="flex flex-wrap items-end gap-2 border-t border-[#eef1f3] pt-2 first:border-t-0 first:pt-0">
-                        <form action={saveSkillCatalogAction} className="grid flex-1 gap-2 sm:grid-cols-[1fr_12rem_auto]">
+                        <form inert={!editable} action={saveSkillCatalogAction} className="grid flex-1 gap-2 sm:grid-cols-[1fr_12rem_auto]">
                           <input type="hidden" name="id" value={skill.id} />
                           <Field label={copy.skills.name}>
                             <Input name="name" required defaultValue={skill.name} className="h-9" />
@@ -177,7 +187,7 @@ export default async function CatalogPage({
                             <Button type="submit" size="sm" variant="outline" className="rounded-full font-bold">{copy.actions.save}</Button>
                           </div>
                         </form>
-                        <form action={deleteSkillCatalogAction}>
+                        <form inert={!editable} action={deleteSkillCatalogAction}>
                           <input type="hidden" name="id" value={skill.id} />
                           <Button type="submit" size="sm" variant="ghost" className="font-bold text-[#9d1248]">{copy.actions.remove}</Button>
                         </form>
@@ -188,6 +198,7 @@ export default async function CatalogPage({
               </li>
             ))}
           </ul>
+          {editable ? (
           <form action={saveSkillCatalogAction} className="grid gap-3 rounded-2xl border border-[#e4e7ea] bg-white p-4 sm:grid-cols-[1fr_12rem_auto]">
             <h2 className="text-lg font-extrabold sm:col-span-3">{copy.skills.add}</h2>
             <Field label={copy.skills.name}>
@@ -200,6 +211,7 @@ export default async function CatalogPage({
               <Button type="submit" className="rounded-full font-bold">{copy.actions.add}</Button>
             </div>
           </form>
+          ) : null}
         </div>
       )}
     </>

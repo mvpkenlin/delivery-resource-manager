@@ -4,8 +4,13 @@
  * The file `data/prime-amigos.sqlite` is created on first launch and is not
  * committed. Delete that file (or use Reset sample data) to load the seed again.
  *
- * Dates are TEXT in YYYY-MM-DD form. Ids are integers. Deleting a person or
- * an engagement removes the rows that belong to it (ON DELETE CASCADE).
+ * Dates on the roster are TEXT in YYYY-MM-DD form. Ids are integers.
+ * Deleting a person or an engagement removes the rows that belong to it
+ * (ON DELETE CASCADE).
+ *
+ * Sign-in lives in `users`, `user_permissions`, and `access_audit`. Those
+ * tables are not part of the sample roster. Reset sample data does not
+ * delete them.
  */
 
 export const SCHEMA = `
@@ -117,5 +122,33 @@ CREATE TABLE IF NOT EXISTS assignments (
   start_date TEXT NOT NULL,
   end_date TEXT NOT NULL,
   role_label TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  name TEXT NOT NULL,
+  image TEXT,
+  provider TEXT NOT NULL,
+  provider_account_id TEXT NOT NULL DEFAULT '',
+  is_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
+  disabled INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
+  created_at TEXT NOT NULL,
+  last_sign_in_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_permissions (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  module TEXT NOT NULL,
+  level TEXT NOT NULL CHECK (level IN ('none', 'view', 'edit')),
+  PRIMARY KEY (user_id, module)
+);
+
+CREATE TABLE IF NOT EXISTS access_audit (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL,
+  actor_email TEXT NOT NULL,
+  target_email TEXT NOT NULL,
+  summary TEXT NOT NULL
 );
 `;

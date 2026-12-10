@@ -32,6 +32,18 @@ group="${RESOURCE_GROUP:-rg-${app_name}}"
 
 echo "Resource group: $group ($location)"
 echo "Web app:        $app_name"
+
+# Keep sign-in secrets that are already on the Web App unless this shell
+# exported a new value. Generate AUTH_SECRET once. Nothing secret is printed.
+current_settings="$(mktemp)"
+auth_params="$(mktemp)"
+trap 'rm -f "$current_settings" "$auth_params"' EXIT
+echo '[]' >"$current_settings"
+if az webapp show --resource-group "$group" --name "$app_name" --output none 2>/dev/null; then
+  az webapp config appsettings list --resource-group "$group" --name "$app_name" --output json >"$current_settings"
+fi
+node scripts/merge-auth-settings.mjs "$current_settings" "$auth_params"
+
 az group create --name "$group" --location "$location" --output none
 
 echo "Deploying Bicep..."
@@ -40,6 +52,7 @@ az deployment group create \
   --name prime-amigos-delivery \
   --template-file infra/main.bicep \
   --parameters infra/main.bicepparam \
+  --parameters "$auth_params" \
   --output none
 
 if [[ "$infra_only" -eq 1 ]]; then
