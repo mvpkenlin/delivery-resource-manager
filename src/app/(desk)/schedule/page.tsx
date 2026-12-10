@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ScheduleBoard, ScheduleLegend, formatWindow } from "@/components/schedule-board";
 import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { requireView } from "@/lib/auth";
 import { getSchedule } from "@/lib/db/queries";
 import { describeConflict, one } from "@/lib/format";
 import { copy } from "@/lib/i18n";
@@ -15,6 +16,7 @@ export default async function SchedulePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireView("schedule");
   const params = await searchParams;
   const view = one(params.view) === "month" ? "month" : "week";
   const requested = one(params.date) ?? "";

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { RolePill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { requireView } from "@/lib/auth";
 import { finderPeople, listCourses, listSkills } from "@/lib/db/queries";
 import { formatRange, one, proficiencyLabel } from "@/lib/format";
 import { copy } from "@/lib/i18n";
@@ -17,6 +18,7 @@ export default async function FinderPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireView("finder");
   const params = await searchParams;
   const today = todayIso();
   const from = one(params.from) && /^\d{4}-\d{2}-\d{2}$/.test(one(params.from) ?? "") ? one(params.from)! : today;

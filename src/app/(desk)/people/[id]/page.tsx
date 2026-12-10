@@ -20,10 +20,14 @@ import {
   setSkillAction,
   updatePersonAction,
 } from "@/lib/actions";
+import { ReadOnlyNote } from "@/components/read-only-note";
+import { canEdit } from "@/lib/access";
+import { requireView } from "@/lib/auth";
 import { getPerson, listCourses, listSkills } from "@/lib/db/queries";
 import { expiryState, formatRange, one, proficiencyLabel } from "@/lib/format";
 import { copy } from "@/lib/i18n";
 import { todayIso } from "@/lib/scheduling";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const person = getPerson(Number((await params).id));
@@ -37,6 +41,8 @@ export default async function PersonPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const actor = await requireView("people");
+  const editable = canEdit(actor, "people");
   const { id } = await params;
   const query = await searchParams;
   const today = todayIso();
@@ -48,7 +54,8 @@ export default async function PersonPage({
   const availableSkills = skills.filter((skill) => !held.has(skill.id));
 
   return (
-    <div className="grid gap-4">
+    <div className={cn("grid gap-4", !editable && "[&_button]:hidden [&_[data-create]]:hidden")}>
+      {editable ? null : <ReadOnlyNote />}
       <p>
         <Link href="/people" className="text-sm font-bold text-[#1c86cc] hover:underline">
           ← {copy.people.title}
@@ -68,9 +75,9 @@ export default async function PersonPage({
             {person.notes ? <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#474747]">{person.notes}</p> : null}
           </div>
         </div>
-        <details className="mt-4">
+        <details data-create="" className="mt-4">
           <summary className="cursor-pointer text-sm font-bold text-[#1c86cc]">{copy.actions.edit}</summary>
-          <form action={updatePersonAction} className="mt-3 grid gap-3 md:grid-cols-2">
+          <form inert={!editable} action={updatePersonAction} className="mt-3 grid gap-3 md:grid-cols-2">
             <input type="hidden" name="id" value={person.id} />
             <Field label={copy.people.name}>
               <Input name="name" required defaultValue={person.name} className="h-9" />
@@ -114,7 +121,7 @@ export default async function PersonPage({
                     : "rounded-xl border border-[#e4e7ea] p-3"
                 }
               >
-                <form action={saveDevAction} className="grid gap-3">
+                <form inert={!editable} action={saveDevAction} className="grid gap-3">
                   <input type="hidden" name="id" value={item.id} />
                   <input type="hidden" name="person_id" value={person.id} />
                   <div className="flex flex-wrap items-center gap-2">
@@ -154,7 +161,7 @@ export default async function PersonPage({
                     <Button type="submit" size="sm" className="rounded-full font-bold">{copy.development.save}</Button>
                   </div>
                 </form>
-                <form action={deleteDevAction} className="mt-2">
+                <form inert={!editable} action={deleteDevAction} className="mt-2">
                   <input type="hidden" name="id" value={item.id} />
                   <input type="hidden" name="person_id" value={person.id} />
                   <Button type="submit" variant="ghost" size="sm" className="font-bold text-[#9d1248]">
@@ -165,7 +172,7 @@ export default async function PersonPage({
             ))}
           </ul>
         )}
-        <form action={saveDevAction} className="mt-4 grid gap-3 rounded-xl bg-[#f6f8fa] p-3 md:grid-cols-4">
+        <form inert={!editable} data-create="" action={saveDevAction} className="mt-4 grid gap-3 rounded-xl bg-[#f6f8fa] p-3 md:grid-cols-4">
           <input type="hidden" name="person_id" value={person.id} />
           <Field label={copy.development.kind}>
             <SelectInput name="kind" defaultValue="exam">
@@ -203,7 +210,7 @@ export default async function PersonPage({
           <ul className="mt-3 grid gap-2">
             {person.skills.map((skill) => (
               <li key={skill.id} className="flex flex-wrap items-center gap-2">
-                <form action={setSkillAction} className="flex flex-1 flex-wrap items-center gap-2">
+                <form inert={!editable} action={setSkillAction} className="flex flex-1 flex-wrap items-center gap-2">
                   <input type="hidden" name="person_id" value={person.id} />
                   <input type="hidden" name="skill_id" value={skill.id} />
                   <span className="min-w-40 flex-1 text-sm font-bold">{skill.name}</span>
@@ -214,7 +221,7 @@ export default async function PersonPage({
                   </SelectInput>
                   <Button type="submit" size="sm" variant="outline" className="rounded-full font-bold">{copy.actions.save}</Button>
                 </form>
-                <form action={removeSkillAction}>
+                <form inert={!editable} action={removeSkillAction}>
                   <input type="hidden" name="person_id" value={person.id} />
                   <input type="hidden" name="skill_id" value={skill.id} />
                   <Button type="submit" size="sm" variant="ghost" className="font-bold text-[#9d1248]">{copy.actions.remove}</Button>
@@ -223,7 +230,7 @@ export default async function PersonPage({
             ))}
           </ul>
           {availableSkills.length > 0 ? (
-            <form action={setSkillAction} className="mt-4 flex flex-wrap items-end gap-2">
+            <form inert={!editable} data-create="" action={setSkillAction} className="mt-4 flex flex-wrap items-end gap-2">
               <input type="hidden" name="person_id" value={person.id} />
               <Field label={copy.skills.add} className="min-w-48 flex-1">
                 <SelectInput name="skill_id" defaultValue={availableSkills[0].id}>
@@ -252,7 +259,7 @@ export default async function PersonPage({
               const state = expiryState(cert.expiresOn, today);
               return (
                 <li key={cert.id} className="rounded-xl border border-[#eef1f3] p-3">
-                  <form action={saveCertAction} className="grid gap-2 md:grid-cols-2">
+                  <form inert={!editable} action={saveCertAction} className="grid gap-2 md:grid-cols-2">
                     <input type="hidden" name="id" value={cert.id} />
                     <input type="hidden" name="person_id" value={person.id} />
                     <Field label={copy.certs.code}>
@@ -271,7 +278,7 @@ export default async function PersonPage({
                       <Button type="submit" size="sm" variant="outline" className="rounded-full font-bold">{copy.actions.save}</Button>
                     </div>
                   </form>
-                  <form action={deleteCertAction}>
+                  <form inert={!editable} action={deleteCertAction}>
                     <input type="hidden" name="id" value={cert.id} />
                     <input type="hidden" name="person_id" value={person.id} />
                     <Button type="submit" size="sm" variant="ghost" className="font-bold text-[#9d1248]">{copy.certs.remove}</Button>
@@ -280,7 +287,7 @@ export default async function PersonPage({
               );
             })}
           </ul>
-          <form action={saveCertAction} className="mt-4 grid gap-2 rounded-xl bg-[#f6f8fa] p-3 md:grid-cols-2">
+          <form inert={!editable} data-create="" action={saveCertAction} className="mt-4 grid gap-2 rounded-xl bg-[#f6f8fa] p-3 md:grid-cols-2">
             <input type="hidden" name="person_id" value={person.id} />
             <Field label={copy.certs.code}>
               <Input name="code" required className="h-9" placeholder="AZ-104" />
@@ -305,7 +312,7 @@ export default async function PersonPage({
         <section className="rounded-2xl border border-[#e4e7ea] bg-white p-4 md:p-5">
           <h2 className="text-lg font-extrabold">{copy.courses.qualifiedTitle}</h2>
           <p className="mt-1 text-sm text-[#5c5c5c]">{copy.courses.qualifiedHint}</p>
-          <form action={saveQualifiedAction} className="mt-3 grid gap-2 sm:grid-cols-2">
+          <form inert={!editable} action={saveQualifiedAction} className="mt-3 grid gap-2 sm:grid-cols-2">
             <input type="hidden" name="person_id" value={person.id} />
             {courses.map((course) => (
               <label key={course.id} className="flex items-start gap-2 text-sm font-medium">
@@ -339,7 +346,7 @@ export default async function PersonPage({
                   <span className="font-extrabold">{leave.reason}</span>
                   <span className="block text-[#5c5c5c]">{formatRange(leave.start, leave.end)}</span>
                 </span>
-                <form action={deleteLeaveAction}>
+                <form inert={!editable} action={deleteLeaveAction}>
                   <input type="hidden" name="id" value={leave.id} />
                   <input type="hidden" name="person_id" value={person.id} />
                   <Button type="submit" size="sm" variant="ghost" className="font-bold text-[#9d1248]">{copy.leave.remove}</Button>
@@ -347,7 +354,7 @@ export default async function PersonPage({
               </li>
             ))}
           </ul>
-          <form action={addLeaveAction} className="mt-4 grid gap-2 md:grid-cols-3">
+          <form inert={!editable} data-create="" action={addLeaveAction} className="mt-4 grid gap-2 md:grid-cols-3">
             <input type="hidden" name="person_id" value={person.id} />
             <Field label={copy.leave.from}>
               <Input name="start_date" type="date" required className="h-9" />
@@ -365,10 +372,10 @@ export default async function PersonPage({
         </section>
       </div>
 
-      <details className="rounded-2xl border border-[#f3c1d0] bg-white px-4 py-3">
+      <details data-create="" className="rounded-2xl border border-[#f3c1d0] bg-white px-4 py-3">
         <summary className="cursor-pointer text-sm font-bold text-[#9d1248]">{copy.people.remove}</summary>
         <p className="mt-2 text-sm text-[#5c5c5c]">{copy.people.removeHelp}</p>
-        <form action={deletePersonAction} className="mt-3">
+        <form inert={!editable} action={deletePersonAction} className="mt-3">
           <input type="hidden" name="id" value={person.id} />
           <Button type="submit" variant="destructive" className="rounded-full font-bold">{copy.people.confirmRemove}</Button>
         </form>

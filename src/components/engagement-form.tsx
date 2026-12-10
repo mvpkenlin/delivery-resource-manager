@@ -41,22 +41,36 @@ export function EngagementForm({
   courses,
   skills,
   value,
+  kinds,
 }: {
   courses: Course[];
   skills: Skill[];
   value?: EngagementDefaults;
+  /** Kinds this person is allowed to save. Defaults to both. */
+  kinds?: EngagementKind[];
 }) {
-  const engagement = value ?? empty;
+  const allowed: EngagementKind[] = kinds && kinds.length > 0 ? [...kinds] : ["project", "training"];
+  const engagement = value ?? { ...empty, kind: allowed[0] };
   const categories = [...new Set(skills.map((skill) => skill.category))];
   return (
     <form action={saveEngagementAction} className="grid gap-4 rounded-2xl border border-[#e4e7ea] bg-white p-4 md:p-5">
       {engagement.id ? <input type="hidden" name="id" value={engagement.id} /> : null}
       <div className="grid gap-4 md:grid-cols-2">
         <Field label={copy.engagements.kind}>
-          <SelectInput name="kind" defaultValue={engagement.kind}>
-            <option value="project">{copy.engagementKind.project}</option>
-            <option value="training">{copy.engagementKind.training}</option>
-          </SelectInput>
+          {allowed.length === 1 ? (
+            <>
+              <input type="hidden" name="kind" value={allowed[0]} />
+              <p className="flex h-9 items-center text-sm font-semibold">{copy.engagementKind[allowed[0]]}</p>
+            </>
+          ) : (
+            <SelectInput name="kind" defaultValue={allowed.includes(engagement.kind) ? engagement.kind : allowed[0]}>
+              {allowed.map((kind) => (
+                <option key={kind} value={kind}>
+                  {copy.engagementKind[kind]}
+                </option>
+              ))}
+            </SelectInput>
+          )}
         </Field>
         <Field label={copy.engagements.status}>
           <SelectInput name="status" defaultValue={engagement.status}>

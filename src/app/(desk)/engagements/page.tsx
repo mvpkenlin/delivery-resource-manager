@@ -2,6 +2,9 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { KindPill, StatusPill } from "@/components/status-pill";
 import { buttonVariants } from "@/components/ui/button";
+import { canEdit, canView, firstAllowedPath } from "@/lib/access";
+import { requireActor } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { listEngagements } from "@/lib/db/queries";
 import { formatRange, one } from "@/lib/format";
 import { copy } from "@/lib/i18n";
@@ -18,12 +21,19 @@ export default async function EngagementsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const actor = await requireActor();
+  const seeProjects = canView(actor, "projects");
+  const seeTraining = canView(actor, "training");
+  if (!seeProjects && !seeTraining) redirect(firstAllowedPath(actor));
+  const canAdd = canEdit(actor, "projects") || canEdit(actor, "training");
   const params = await searchParams;
   const kindParam = one(params.kind);
   const statusParam = one(params.status);
   const kind = kindParam === "project" || kindParam === "training" ? kindParam : "all";
   const status = STATUSES.includes(statusParam as EngagementStatus) ? (statusParam as EngagementStatus) : "all";
   const rows = listEngagements().filter((row) => {
+    if (row.kind === "project" && !seeProjects) return false;
+    if (row.kind === "training" && !seeTraining) return false;
     if (kind !== "all" && row.kind !== kind) return false;
     if (status !== "all" && row.status !== status) return false;
     return true;
@@ -36,13 +46,15 @@ export default async function EngagementsPage({
         title={copy.engagements.title}
         intro={copy.engagements.intro}
         action={
-          <Link href="/engagements/new" className={cn(buttonVariants(), "rounded-full px-4 font-bold")}>
-            {copy.engagements.add}
-          </Link>
+          canAdd ? (
+            <Link href="/engagements/new" className={cn(buttonVariants(), "rounded-full px-4 font-bold")}>
+              {copy.engagements.add}
+            </Link>
+          ) : undefined
         }
       />
       <div className="mb-4 flex flex-wrap gap-2">
-        {KINDS.map((value) => {
+        {KINDS.filter((value) => value === "all" || (value === "project" ? seeProjects : seeTraining)).map((value) => {
           const active = kind === value;
           const href = new URLSearchParams();
           if (value !== "all") href.set("kind", value);

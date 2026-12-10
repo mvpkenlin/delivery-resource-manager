@@ -43,6 +43,30 @@ param skuName string = 'F1'
 @description('Node stack without the NODE| prefix. 22-lts matches this repo. 24-lts is the newer LTS once you have built the app on it.')
 param nodeVersion string = '22-lts'
 
+@description('Auth.js cookie secret. scripts/deploy-azure.sh generates one when this is empty and the Web App does not already have AUTH_SECRET. Do not commit the value.')
+@secure()
+param authSecret string = ''
+
+@description('Entra app (client) ID. Empty until you register the app. See docs/AUTH.md.')
+param authMicrosoftEntraIdId string = ''
+
+@description('Entra client secret value. Empty until you create one. Do not commit it.')
+@secure()
+param authMicrosoftEntraIdSecret string = ''
+
+@description('Google OAuth client ID. Empty until you create credentials. See docs/AUTH.md.')
+param authGoogleId string = ''
+
+@description('Google OAuth client secret. Empty until you create credentials. Do not commit it.')
+@secure()
+param authGoogleSecret string = ''
+
+@description('Comma-separated emails that become administrators each time they sign in. Example: ken@contoso.com')
+param adminEmails string = ''
+
+@description('Comma-separated Entra tenant IDs. Empty allows every work, school, and personal Microsoft account.')
+param authAllowedTenantIds string = ''
+
 // Map a SKU name to the tier Azure expects. Keys match the allowed list.
 var skuTiers = {
   F1: 'Free'
@@ -123,6 +147,20 @@ resource appSettings 'Microsoft.Web/sites/config@2024-11-01' = {
     DATABASE_PATH: '/home/data/prime-amigos.sqlite'
     NODE_ENV: 'production'
     NEXT_TELEMETRY_DISABLED: '1'
+    // Sign-in. Secrets are parameters so they are not stored in git.
+    // The issuer stays on /common/ so one app registration accepts personal
+    // Microsoft accounts and work or school accounts. Limit companies with
+    // AUTH_ALLOWED_TENANT_IDS, not by changing this issuer.
+    AUTH_SECRET: authSecret
+    AUTH_TRUST_HOST: 'true'
+    AUTH_URL: 'https://${app.properties.defaultHostName}'
+    AUTH_MICROSOFT_ENTRA_ID_ID: authMicrosoftEntraIdId
+    AUTH_MICROSOFT_ENTRA_ID_SECRET: authMicrosoftEntraIdSecret
+    AUTH_MICROSOFT_ENTRA_ID_ISSUER: 'https://login.microsoftonline.com/common/v2.0'
+    AUTH_GOOGLE_ID: authGoogleId
+    AUTH_GOOGLE_SECRET: authGoogleSecret
+    ADMIN_EMAILS: adminEmails
+    AUTH_ALLOWED_TENANT_IDS: authAllowedTenantIds
   }
 }
 

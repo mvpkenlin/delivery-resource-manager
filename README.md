@@ -15,9 +15,11 @@ npm install
 npm run dev
 ```
 
-Open [http://127.0.0.1:4721](http://127.0.0.1:4721).
+Open [http://localhost:4721](http://localhost:4721).
 
-The first launch creates `data/prime-amigos.sqlite` and fills it with sample data. That file is not committed. Your edits stay in it across restarts.
+The first screen is **Sign in**. Until you create a Microsoft or Google app, it offers a **development sign-in** (dev admin and dev viewer). Those buttons are only for `npm run dev`. They are not on the Azure site. Step-by-step setup for real accounts, including how to make yourself an administrator, is in [docs/AUTH.md](docs/AUTH.md).
+
+The first launch creates `data/prime-amigos.sqlite` and fills it with sample data. That file is not committed. Your edits stay in it across restarts. People who have signed in are stored in that same file and are not removed when you reset the sample roster.
 
 To put the file somewhere else, set `DATABASE_PATH` to the full file path, or `DATA_DIR` to a folder. Azure uses `DATABASE_PATH=/home/data/prime-amigos.sqlite` so deploys do not wipe it.
 
@@ -30,7 +32,7 @@ npm run build
 npm start         # production server. Uses PORT if set, otherwise 4721
 ```
 
-To throw away your edits and load the sample roster again, use **Reset sample data** on any page, or delete `data/prime-amigos.sqlite` and restart.
+To throw away roster edits and load the sample roster again, an administrator uses **Reset sample data** on any page, or you delete `data/prime-amigos.sqlite` and restart. Deleting the file also removes sign-in accounts. The next sign-in creates them again. Emails in `ADMIN_EMAILS` become administrators again at that sign-in.
 
 ## What you can do
 
@@ -62,17 +64,19 @@ src/lib/scheduling.ts    date overlap, clashes, who's free, utilization.
 src/lib/db/              SQLite: tables, seed data, reads, writes.
 src/lib/actions.ts       form handlers. The screens post here.
 src/lib/i18n/en.ts       every sentence the UI shows.
-src/lib/auth.ts          who is "signed in". No real sign-in yet.
+src/lib/auth.ts          Microsoft, Google, and the development sign-in.
+src/lib/access.ts        view, edit, and the last-administrator rule.
+docs/AUTH.md             how to register the Microsoft and Google apps.
 infra/                   Azure plan and Web App (Bicep). Edit main.bicepparam.
 scripts/deploy-azure.sh  one-shot create and deploy.
 .github/workflows/       deploy to Azure on push to main.
-tests/scheduling.test.ts the rules, without the database.
+tests/                   scheduling rules and access rules, without the database.
 ```
 
 A request works like this:
 
-1. The browser asks for a page, or submits a form.
-2. A server component in `src/app` reads SQLite through `src/lib/db/queries.ts`.
+1. The browser asks for a page, or submits a form. A visitor who is not signed in is sent to the sign-in page.
+2. A server component in `src/app` reads SQLite through `src/lib/db/queries.ts`. Changing something also checks that this person has Edit on that module.
 3. Clash checks call `src/lib/scheduling.ts`. Those functions do not know about the database, which is why the tests can call them directly.
 4. A form posts to a function in `src/lib/actions.ts`, which writes through `src/lib/db/mutations.ts` and reloads the page.
 
@@ -90,19 +94,15 @@ Utilization counts weekdays in the current month. A weekend booking does not fil
 4. Set `locale` to `zh-Hant`. The `<html lang>` attribute follows that value.
 5. Date formatting uses `en-HK` in `src/lib/format.ts`. Change `LOCALE` there when the language changes.
 
-## Adding Microsoft Entra ID sign-in later
+## Sign in
 
-v1 has no login inside the app. `getCurrentUser()` in `src/lib/auth.ts` always returns Ken, and the sidebar says it is a local demo.
+Every page asks you to sign in. Microsoft (personal, work, or school) and Google are the real buttons. A new person who is not an administrator sees **Waiting for access** until an administrator opens **Users & Access** and gives them View or Edit on a module.
 
-On Azure, turn on App Service Authentication (Easy Auth) first. That asks for a Microsoft account before any page loads, and it does not need a code change. The steps are in [Deploy to Azure](#deploy-to-azure). The name shown inside the app stays Ken until you change `getCurrentUser()`.
+On your laptop, before those apps exist, use the development sign-in from `npm run dev`. Copy `.env.example` to `.env.local` when you have the real ids and secrets. Put your own email in `ADMIN_EMAILS`, sign in with that account, and you are an administrator.
 
-To show the real person inside the app later:
+The full click-path (Entra app registration, Google OAuth client, Azure settings, and what not to turn on) is [docs/AUTH.md](docs/AUTH.md).
 
-1. Register an app registration in Entra ID. Redirect URI: `{origin}/api/auth/callback/microsoft-entra-id`
-2. Add Auth.js (`next-auth`) with the Microsoft Entra ID provider.
-3. Store `AUTH_SECRET`, `AUTH_MICROSOFT_ENTRA_ID_ID`, and `AUTH_MICROSOFT_ENTRA_ID_SECRET` in the environment. Do not put secrets in source.
-4. Replace `getCurrentUser()` with the real session. Gate `src/app/(desk)/layout.tsx`.
-5. Optional: match the signed-in email to a row in `people` for "my week".
+Do not turn on App Service Authentication (Easy Auth). Sign-in lives in the app. Easy Auth would sit in front of it and break the redirect.
 
 ## Deploy to Azure
 
@@ -195,25 +195,26 @@ az webapp deployment list-publishing-profiles \
   --xml
 ```
 
-### 6. Require a Microsoft login (Easy Auth)
+### 6. Sign-in settings on the Web App
 
-This sits in front of the site. Anonymous visitors never reach the app. No code change.
+The script writes `AUTH_URL`, `AUTH_TRUST_HOST`, and the Microsoft issuer for you. The first run generates `AUTH_SECRET` when the Web App does not have one, and it does not print the secret.
 
-In the Azure portal: Web App → **Authentication** → **Add identity provider** → **Microsoft**. Leave the defaults (create a new app registration, require authentication, redirect unsigned users to the Microsoft login). Save.
-
-Or with the CLI, after you have an app registration client id and secret:
+To store the Microsoft and Google values, and to name the administrator, export them in the terminal before the script. Empty exports are skipped, so a later run does not wipe a secret you already saved in the portal.
 
 ```bash
-az webapp auth microsoft update \
-  --resource-group rg-prime-amigos-delivery \
-  --name prime-amigos-delivery \
-  --client-id "<application-client-id>" \
-  --client-secret "<client-secret>" \
-  --issuer "https://login.microsoftonline.com/<tenant-id>/v2.0" \
-  --yes
+export ADMIN_EMAILS="ken.lin@primeamigos.com"
+export AUTH_MICROSOFT_ENTRA_ID_ID="<application-client-id>"
+export AUTH_MICROSOFT_ENTRA_ID_SECRET="<client-secret-value>"
+export AUTH_GOOGLE_ID="<google-client-id>"
+export AUTH_GOOGLE_SECRET="<google-client-secret>"
+./scripts/deploy-azure.sh --infra-only
 ```
 
-People in your tenant can sign in. The sidebar will still say Ken until the in-app session is wired up. That later step is above.
+You can type the same names under the Web App's **Environment variables** instead. The names and the portal clicks are in [docs/AUTH.md](docs/AUTH.md).
+
+Leave the Web App **Authentication** menu off. That is Easy Auth. This app signs people in itself.
+
+GitHub Actions can refresh those settings when the matching Actions secrets exist. It does not clear a setting you left out of GitHub.
 
 ### 7. Rough cost
 
@@ -239,6 +240,7 @@ Use **Reset sample data** in the app. That rewrites the same file under `/home`.
 - TypeScript
 - Tailwind CSS and [shadcn/ui](https://ui.shadcn.com/)
 - SQLite through [better-sqlite3](https://github.com/WiseLibs/better-sqlite3), one file on disk
-- Node's built-in test runner for the scheduling rules
+- [Auth.js](https://authjs.dev/) (`next-auth`) for Microsoft Entra ID and Google
+- Node's built-in test runner for the scheduling rules and the access rules
 
-There is no account system and no separate database server.
+Accounts live in the same SQLite file. There is no separate database server.

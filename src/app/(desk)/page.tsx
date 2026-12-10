@@ -2,6 +2,8 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { KindPill } from "@/components/status-pill";
+import { canView } from "@/lib/access";
+import { requireView } from "@/lib/auth";
 import { getDashboard } from "@/lib/db/queries";
 import { copy } from "@/lib/i18n";
 import { describeConflict, devStatusLabel, formatLongDate, formatRange, roleLabel } from "@/lib/format";
@@ -9,7 +11,9 @@ import { buttonVariants } from "@/components/ui/button";
 
 export const metadata = { title: "Dashboard" };
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const actor = await requireView("dashboard");
+  const seeSchedule = canView(actor, "schedule");
   const desk = getDashboard();
   const month = new Intl.DateTimeFormat("en-HK", { month: "long", year: "numeric" }).format(
     new Date(Number(desk.today.slice(0, 4)), Number(desk.today.slice(5, 7)) - 1, 1),
@@ -49,9 +53,11 @@ export default function DashboardPage() {
         title={formatLongDate(desk.today)}
         intro={copy.dashboard.intro}
         action={
-          <Link href="/schedule" className={buttonVariants({ variant: "outline", className: "rounded-full bg-white font-bold" })}>
-            {copy.dashboard.viewSchedule}
-          </Link>
+          seeSchedule ? (
+            <Link href="/schedule" className={buttonVariants({ variant: "outline", className: "rounded-full bg-white font-bold" })}>
+              {copy.dashboard.viewSchedule}
+            </Link>
+          ) : undefined
         }
       />
 
